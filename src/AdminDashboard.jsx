@@ -269,7 +269,14 @@ export default function AdminDashboard({ currentUser, onLogout }) {
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', background: '#ffffff', padding: '20px 30px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
-        <h1 style={{ color: '#1a202c', margin: 0, fontSize: '24px' }}>Hotel Mapping & Contact Directory <span style={{ fontSize: '14px', color: '#e53e3e', fontWeight: 'normal' }}>(Admin)</span></h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+          <img 
+            src="/Hotel Mapping.jpg" 
+            alt="Hotel Mapping Logo" 
+            style={{ width: '45px', height: 'auto', objectFit: 'contain', borderRadius: '6px', display: 'block' }} 
+          />
+          <h1 style={{ color: '#1a202c', margin: 0, fontSize: '24px' }}>Hotel Mapping & Contact Directory <span style={{ fontSize: '14px', color: '#e53e3e', fontWeight: 'normal' }}>(Admin)</span></h1>
+        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
           <span style={{ color: '#4a5568', fontSize: '14px' }}>
           Logged in as: <b>{currentUser.employee_name || currentUser.eid}</b> ({currentUser.eid}) (ADMIN)

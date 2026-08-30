@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import * as XLSX from 'xlsx';
 
 export default function HotelDirectorySection({ searchQuery, setSearchQuery, loading, filteredHotels, onHotelUpdated }) {
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+
+  // Uploading state for Excel import
+  const [uploading, setUploading] = useState(false);
 
   // Copy feedback state tracking which cell/value was copied
   const [copiedKey, setCopiedKey] = useState(null);
@@ -146,6 +150,76 @@ export default function HotelDirectorySection({ searchQuery, setSearchQuery, loa
     }
   };
 
+  // Excel File Upload & Supabase Batch Import Handler
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    const reader = new FileReader();
+
+    reader.onload = async (evt) => {
+      try {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        
+        // Target 'Data' sheet if available, otherwise default to the first sheet
+        let targetSheetName = workbook.SheetNames[0];
+        if (workbook.SheetNames.includes('Data')) {
+          targetSheetName = 'Data';
+        }
+        
+        const worksheet = workbook.Sheets[targetSheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+        const formattedRows = jsonData
+          .map((row) => ({
+            airline_name: String(row['Airline'] || row['airline_name'] || '').trim(),
+            hotel_name: String(row['Hotel Name'] || row['hotel_name'] || '').trim(),
+            hotel_address: String(row['Address'] || row['Hotel Address'] || row['hotel_address'] || '').trim(),
+            contact_number: String(row['Contact Number'] || row['contact_number'] || '').trim(),
+            email_address: String(row['Email Address'] || row['email_address'] || '').trim(),
+            status: 'Active'
+          }))
+          // Filter out header or completely empty rows
+          .filter(row => row.airline_name !== '' && row.airline_name.toLowerCase() !== 'airline');
+
+        if (formattedRows.length === 0) {
+          alert('No valid data found in the uploaded Excel file. Make sure your columns are named Airline, Hotel Name, Address, Contact Number, Email Address.');
+          setUploading(false);
+          return;
+        }
+
+        // Chunk insertions into batches of 50 to avoid request payload size limits
+        const batchSize = 50;
+        for (let i = 0; i < formattedRows.length; i += batchSize) {
+          const batch = formattedRows.slice(i, i + batchSize);
+          const { error } = await supabase
+            .from('hotel_directory')
+            .insert(batch);
+
+          if (error) throw error;
+        }
+
+        // Trigger parent state update to refresh the table instantly
+        if (onHotelUpdated) {
+          await onHotelUpdated();
+        }
+
+        setSuccessModal({ isOpen: true, message: `Successfully imported ${formattedRows.length} hotels into Supabase!` });
+        setTimeout(() => setSuccessModal({ isOpen: false, message: '' }), 2500);
+
+      } catch (err) {
+        alert('Error importing file: ' + err.message);
+      } finally {
+        setUploading(false);
+        e.target.value = null;
+      }
+    };
+
+    reader.readAsArrayBuffer(file);
+  };
+
   // Reusable Copyable Cell Component
   const CopyCell = ({ text, uniqueKey, isHighlighted = false }) => {
     const isCopied = copiedKey === uniqueKey;
@@ -222,14 +296,57 @@ export default function HotelDirectorySection({ searchQuery, setSearchQuery, loa
 
   return (
     <div style={{ position: 'relative' }}>
-      <div style={{ marginBottom: '20px' }}>
+      {/* Search Bar, Total Entry Badge, & Import Excel Button Row */}
+      <div style={{ display: 'flex', gap: '15px', marginBottom: '20px', alignItems: 'center' }}>
         <input
           type="text"
           placeholder="Search by airline, hotel name, or address (e.g. 'Ala Honolulu Mantra')..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          style={{ width: '100%', padding: '12px 15px', fontSize: '15px', borderRadius: '6px', border: '1px solid #cbd5e0', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', boxSizing: 'border-box' }}
+          style={{ flex: 1, padding: '12px 15px', fontSize: '15px', borderRadius: '6px', border: '1px solid #cbd5e0', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', boxSizing: 'border-box' }}
         />
+        
+        {/* Total Entries Counter Badge */}
+        <div style={{
+          padding: '12px 16px',
+          background: '#f7fafc',
+          border: '1px solid #e2e8f0',
+          borderRadius: '6px',
+          fontSize: '14px',
+          color: '#4a5568',
+          whiteSpace: 'nowrap',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+        }}>
+          <span>Total Entries:</span>
+          <strong style={{ color: '#2b6cb0' }}>{filteredHotels.length}</strong>
+        </div>
+
+        <label style={{
+          padding: '12px 20px',
+          background: '#2b6cb0',
+          color: '#fff',
+          borderRadius: '6px',
+          fontWeight: 'bold',
+          cursor: 'pointer',
+          fontSize: '14px',
+          whiteSpace: 'nowrap',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px'
+        }}>
+          {uploading ? 'Importing...' : '📁 Import Excel File'}
+          <input 
+            type="file" 
+            accept=".xlsx, .xls, .csv" 
+            onChange={handleFileUpload} 
+            style={{ display: 'none' }} 
+            disabled={uploading}
+          />
+        </label>
       </div>
 
       {loading ? (

@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import * as XLSX from 'xlsx';
 
 export default function HotelDirectorySection() {
   const [hotels, setHotels] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
@@ -24,6 +26,11 @@ export default function HotelDirectorySection() {
     status: 'Active'
   });
   const [savingId, setSavingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+
+  // Custom Modals State
+  const [deleteModal, setDeleteModal] = useState({ isOpen: false, id: null, hotelName: '' });
+  const [successModal, setSuccessModal] = useState({ isOpen: false, message: '' });
 
   useEffect(() => {
     fetchHotels(currentPage, searchQuery);
@@ -68,14 +75,23 @@ export default function HotelDirectorySection() {
 
   const highlightMatch = (text, query) => {
     if (!text || !query.trim()) return text;
-    const parts = text.toString().split(new RegExp(`(${query})`, 'gi'));
-    return parts.map((part, index) => 
-      part.toLowerCase() === query.toLowerCase() ? (
-        <span key={index} style={{ background: '#fef08a', color: '#1a202c', padding: '0 2px', borderRadius: '2px', fontWeight: 'bold' }}>
+    const searchTerms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (searchTerms.length === 0) return text;
+
+    const escapedTerms = searchTerms.map(term => term.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'));
+    const regex = new RegExp(`(${escapedTerms.join('|')})`, 'gi');
+
+    const parts = text.toString().split(regex);
+    return parts.map((part, index) => {
+      const isMatch = searchTerms.some(term => part.toLowerCase() === term);
+      return isMatch ? (
+        <mark key={index} style={{ backgroundColor: '#fef08a', color: '#1e293b', padding: '0 2px', borderRadius: '2px' }}>
           {part}
-        </span>
-      ) : part
-    );
+        </mark>
+      ) : (
+        part
+      );
+    });
   };
 
   const handleCopy = (text, uniqueKey) => {
@@ -105,7 +121,6 @@ export default function HotelDirectorySection() {
     setEditingId(null);
   };
 
-  // Handles updating the record in Supabase using the primary key 'id'
   const handleSaveEdit = async (id) => {
     try {
       setSavingId(id);
@@ -120,7 +135,7 @@ export default function HotelDirectorySection() {
           status: editForm.status
         })
         .eq('id', id)
-        .select(); // Added .select() to ensure the database mutation returns and confirms execution
+        .select();
 
       if (error) throw error;
 
@@ -128,15 +143,111 @@ export default function HotelDirectorySection() {
         throw new Error('No rows were updated. Check if the ID exists or if Row Level Security (RLS) policies permit updates.');
       }
 
-      // Update local state smoothly with the newly saved form values
       setHotels(prev => prev.map(h => h.id === id ? { ...h, ...editForm } : h));
       setEditingId(null);
+
+      setSuccessModal({ isOpen: true, message: 'Hotel changes have been saved successfully.' });
+      setTimeout(() => setSuccessModal({ isOpen: false, message: '' }), 2000);
     } catch (error) {
       console.error('Error updating hotel info in Supabase:', error.message || error);
       alert(`Failed to update details in Supabase: ${error.message || error}`);
     } finally {
       setSavingId(null);
     }
+  };
+
+  const confirmDeleteClick = (id, hotelName) => {
+    setDeleteModal({ isOpen: true, id, hotelName: hotelName || 'this hotel' });
+  };
+
+  const handleDeleteConfirm = async () => {
+    const { id, hotelName } = deleteModal;
+    if (!id) return;
+
+    try {
+      setDeletingId(id);
+      setDeleteModal({ isOpen: false, id: null, hotelName: '' });
+
+      const { error } = await supabase
+        .from('hotel_directory')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      fetchHotels(currentPage, searchQuery);
+
+      setSuccessModal({ isOpen: true, message: `Successfully deleted "${hotelName}".` });
+      setTimeout(() => setSuccessModal({ isOpen: false, message: '' }), 2000);
+    } catch (error) {
+      console.error('Error deleting hotel from Supabase:', error.message || error);
+      alert(`Failed to delete hotel: ${error.message || error}`);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    const reader = new FileReader();
+
+    reader.onload = async (evt) => {
+      try {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        
+        let targetSheetName = workbook.SheetNames[0];
+        if (workbook.SheetNames.includes('Data')) {
+          targetSheetName = 'Data';
+        }
+        
+        const worksheet = workbook.Sheets[targetSheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+        const formattedRows = jsonData
+          .map((row) => ({
+            airline_name: String(row['Airline'] || row['airline_name'] || '').trim(),
+            hotel_name: String(row['Hotel Name'] || row['hotel_name'] || '').trim(),
+            hotel_address: String(row['Address'] || row['Hotel Address'] || row['hotel_address'] || '').trim(),
+            contact_number: String(row['Contact Number'] || row['contact_number'] || '').trim(),
+            email_address: String(row['Email Address'] || row['email_address'] || '').trim(),
+            status: 'Active'
+          }))
+          .filter(row => row.airline_name !== '' && row.airline_name.toLowerCase() !== 'airline');
+
+        if (formattedRows.length === 0) {
+          alert('No valid data found in the uploaded Excel file. Make sure your columns are named Airline, Hotel Name, Address, Contact Number, Email Address.');
+          setUploading(false);
+          return;
+        }
+
+        const batchSize = 50;
+        for (let i = 0; i < formattedRows.length; i += batchSize) {
+          const batch = formattedRows.slice(i, i + batchSize);
+          const { error } = await supabase
+            .from('hotel_directory')
+            .insert(batch);
+
+          if (error) throw error;
+        }
+
+        setCurrentPage(1);
+        fetchHotels(1, searchQuery);
+
+        setSuccessModal({ isOpen: true, message: `Successfully imported ${formattedRows.length} hotels into Supabase!` });
+        setTimeout(() => setSuccessModal({ isOpen: false, message: '' }), 2500);
+      } catch (err) {
+        alert('Error importing file: ' + err.message);
+      } finally {
+        setUploading(false);
+        e.target.value = null;
+      }
+    };
+
+    reader.readAsArrayBuffer(file);
   };
 
   const CopyCell = ({ text, uniqueKey, isHighlighted = false }) => {
@@ -157,6 +268,7 @@ export default function HotelDirectorySection() {
         </span>
         {text && (
           <button
+            type="button"
             onClick={() => handleCopy(text, uniqueKey)}
             title="Copy to clipboard"
             style={{
@@ -188,16 +300,58 @@ export default function HotelDirectorySection() {
   };
 
   return (
-    <div>
-      {/* Search Bar */}
-      <div style={{ marginBottom: '25px' }}>
+    <div style={{ position: 'relative' }}>
+      {/* Search Bar, Total Counter Badge & Import Excel Button */}
+      <div style={{ display: 'flex', gap: '15px', marginBottom: '25px', alignItems: 'center' }}>
         <input
           type="text"
           placeholder="Search by airline, hotel name, or address..."
           value={searchQuery}
           onChange={handleSearchChange}
-          style={{ width: '100%', padding: '12px 15px', fontSize: '15px', borderRadius: '6px', border: '1px solid #cbd5e0', background: '#ffffff', color: '#2d3748', boxSizing: 'border-box', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+          style={{ flex: 1, padding: '12px 15px', fontSize: '15px', borderRadius: '6px', border: '1px solid #cbd5e0', background: '#ffffff', color: '#2d3748', boxSizing: 'border-box', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
         />
+        
+        {/* Total Entries Counter Badge */}
+        <div style={{
+          padding: '12px 16px',
+          background: '#f7fafc',
+          border: '1px solid #e2e8f0',
+          borderRadius: '6px',
+          fontSize: '14px',
+          color: '#4a5568',
+          whiteSpace: 'nowrap',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+        }}>
+          <span>Total Entries:</span>
+          <strong style={{ color: '#2b6cb0' }}>{totalCount}</strong>
+        </div>
+
+        <label style={{
+          padding: '12px 20px',
+          background: '#2b6cb0',
+          color: '#fff',
+          borderRadius: '6px',
+          fontWeight: 'bold',
+          cursor: 'pointer',
+          fontSize: '14px',
+          whiteSpace: 'nowrap',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px'
+        }}>
+          {uploading ? 'Importing...' : '📁 Import Excel File'}
+          <input 
+            type="file" 
+            accept=".xlsx, .xls, .csv" 
+            onChange={handleFileUpload} 
+            style={{ display: 'none' }} 
+            disabled={uploading}
+          />
+        </label>
       </div>
 
       {/* Table Wrapper */}
@@ -222,9 +376,10 @@ export default function HotelDirectorySection() {
                 {hotels.length > 0 ? (
                   hotels.map((hotel) => {
                     const isEditing = editingId === hotel.id;
+                    const isDeleting = deletingId === hotel.id;
 
                     return (
-                      <tr key={hotel.id} style={{ borderBottom: '1px solid #e2e8f0', background: isEditing ? '#fffaf0' : 'transparent' }}>
+                      <tr key={hotel.id} style={{ borderBottom: '1px solid #e2e8f0', background: isEditing ? '#fffaf0' : 'transparent', opacity: isDeleting ? 0.5 : 1 }}>
                         {/* Airline (Read-only) */}
                         <td style={{ padding: '12px 15px', fontWeight: 'bold', color: '#2d3748' }}>
                           <CopyCell text={hotel.airline_name} uniqueKey={`airline-${hotel.id}`} isHighlighted={true} />
@@ -314,11 +469,12 @@ export default function HotelDirectorySection() {
                           )}
                         </td>
 
-                        {/* Actions: Edit / Save / Cancel */}
+                        {/* Actions: Edit / Save / Cancel / Delete */}
                         <td style={{ padding: '12px 15px', textAlign: 'center', whiteSpace: 'nowrap' }}>
                           {isEditing ? (
                             <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
                               <button
+                                type="button"
                                 onClick={() => handleSaveEdit(hotel.id)}
                                 disabled={savingId === hotel.id}
                                 style={{ padding: '5px 10px', background: '#3182ce', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
@@ -326,6 +482,7 @@ export default function HotelDirectorySection() {
                                 {savingId === hotel.id ? 'Saving...' : 'Save'}
                               </button>
                               <button
+                                type="button"
                                 onClick={handleCancelEdit}
                                 disabled={savingId === hotel.id}
                                 style={{ padding: '5px 10px', background: '#e2e8f0', color: '#4a5568', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
@@ -334,12 +491,23 @@ export default function HotelDirectorySection() {
                               </button>
                             </div>
                           ) : (
-                            <button
-                              onClick={() => handleStartEdit(hotel)}
-                              style={{ padding: '5px 12px', background: '#edf2f7', color: '#2d3748', border: '1px solid #cbd5e0', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: '500' }}
-                            >
-                              Edit
-                            </button>
+                            <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
+                              <button
+                                type="button"
+                                onClick={() => handleStartEdit(hotel)}
+                                style={{ padding: '5px 12px', background: '#edf2f7', color: '#2d3748', border: '1px solid #cbd5e0', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: '500' }}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => confirmDeleteClick(hotel.id, hotel.hotel_name)}
+                                disabled={isDeleting}
+                                style={{ padding: '5px 10px', background: '#fed7d7', color: '#9b2c2c', border: '1px solid #feb2b2', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: '500' }}
+                              >
+                                {isDeleting ? 'Deleting...' : 'Delete'}
+                              </button>
+                            </div>
                           )}
                         </td>
                       </tr>
@@ -365,6 +533,7 @@ export default function HotelDirectorySection() {
             </span>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button
+                type="button"
                 onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1}
                 style={{
@@ -381,6 +550,7 @@ export default function HotelDirectorySection() {
                 Previous
               </button>
               <button
+                type="button"
                 onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                 disabled={currentPage === totalPages}
                 style={{
@@ -400,6 +570,134 @@ export default function HotelDirectorySection() {
           </div>
         )}
       </div>
+
+      {/* Custom In-App Delete Confirmation Modal */}
+      {deleteModal.isOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          background: 'rgba(0, 0, 0, 0.5)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 9999
+        }}>
+          <div style={{
+            background: '#ffffff',
+            padding: '30px',
+            borderRadius: '12px',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
+            width: '100%',
+            maxWidth: '400px',
+            textAlign: 'center'
+          }}>
+            <div style={{
+              width: '50px',
+              height: '50px',
+              borderRadius: '50%',
+              background: '#fed7d7',
+              color: '#9b2c2c',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 15px auto',
+              fontSize: '24px',
+              fontWeight: 'bold'
+            }}>
+              !
+            </div>
+            <h3 style={{ margin: '0 0 10px 0', color: '#2d3748', fontSize: '18px' }}>Are you sure?</h3>
+            <p style={{ margin: '0 0 20px 0', color: '#718096', fontSize: '14px', lineHeight: '1.5' }}>
+              Are you sure you want to delete <strong>{deleteModal.hotelName}</strong>? This action cannot be undone.
+            </p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+              <button
+                type="button"
+                onClick={() => setDeleteModal({ isOpen: false, id: null, hotelName: '' })}
+                style={{
+                  padding: '10px 20px',
+                  background: '#edf2f7',
+                  border: '1px solid #cbd5e0',
+                  borderRadius: '6px',
+                  color: '#4a5568',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  flex: 1
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteConfirm}
+                style={{
+                  padding: '10px 20px',
+                  background: '#e53e3e',
+                  border: 'none',
+                  borderRadius: '6px',
+                  color: '#fff',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  flex: 1
+                }}
+              >
+                Yes, Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Success Notification Popup */}
+      {successModal.isOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          background: 'rgba(0, 0, 0, 0.4)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 9999
+        }}>
+          <div style={{
+            background: '#ffffff',
+            padding: '40px 30px',
+            borderRadius: '16px',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
+            width: '100%',
+            maxWidth: '380px',
+            textAlign: 'center'
+          }}>
+            <div style={{
+              width: '60px',
+              height: '60px',
+              borderRadius: '50%',
+              background: '#c6f6d5',
+              color: '#22543d',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 20px auto'
+            }}>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <h3 style={{ margin: '0 0 10px 0', color: '#1a202c', fontSize: '20px' }}>Success!</h3>
+            <p style={{ margin: 0, color: '#718096', fontSize: '14px', lineHeight: '1.5' }}>
+              {successModal.message}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
