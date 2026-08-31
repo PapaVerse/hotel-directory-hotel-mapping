@@ -1,4 +1,16 @@
 import { useState } from 'react';
+import { 
+  Building2, 
+  Plane, 
+  MapPin, 
+  Phone, 
+  Mail, 
+  CheckCircle2, 
+  AlertCircle, 
+  Save, 
+  Loader2,
+  ToggleLeft
+} from 'lucide-react';
 import { supabase } from '../supabaseClient';
 
 export default function AddHotelSection({ onSuccess, setActiveTab }) {
@@ -61,8 +73,18 @@ export default function AddHotelSection({ onSuccess, setActiveTab }) {
   };
 
   return (
-    <div style={{ background: '#ffffff', padding: '25px 30px', borderRadius: '8px', marginBottom: '25px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', position: 'relative' }}>
-      <h3 style={{ marginTop: 0, color: '#2d3748', marginBottom: '20px' }}>Add New Hotel Mapping</h3>
+    <div style={{ background: '#ffffff', padding: '30px 35px', borderRadius: '16px', marginBottom: '25px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -2px rgba(0, 0, 0, 0.02)', border: '1px solid #e2e8f0', position: 'relative', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      
+      {/* Section Header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '25px' }}>
+        <div style={{ background: '#eff6ff', padding: '10px', borderRadius: '10px', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Building2 size={22} />
+        </div>
+        <div>
+          <h3 style={{ margin: 0, color: '#0f172a', fontSize: '18px', fontWeight: '700', letterSpacing: '-0.025em' }}>Add New Hotel Mapping</h3>
+          <p style={{ margin: '2px 0 0 0', color: '#64748b', fontSize: '13px' }}>Configure airline and hotel accommodation details</p>
+        </div>
+      </div>
 
       {/* Modern Centered Popup Modal */}
       {showModal && (
@@ -72,8 +94,8 @@ export default function AddHotelSection({ onSuccess, setActiveTab }) {
           left: 0,
           width: '100vw',
           height: '100vh',
-          background: 'rgba(0, 0, 0, 0.4)',
-          backdropFilter: 'blur(2px)',
+          background: 'rgba(15, 23, 42, 0.5)',
+          backdropFilter: 'blur(4px)',
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
@@ -81,44 +103,48 @@ export default function AddHotelSection({ onSuccess, setActiveTab }) {
         }}>
           <div style={{
             background: '#ffffff',
-            padding: '35px 40px',
-            borderRadius: '12px',
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            padding: '40px 50px',
+            borderRadius: '16px',
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
             textAlign: 'center',
-            maxWidth: '380px',
+            maxWidth: '400px',
             width: '90%',
             border: '1px solid #e2e8f0'
           }}>
             <div style={{
-              width: '54px',
-              height: '54px',
-              background: '#c6f6d5',
-              color: '#22543d',
+              width: '60px',
+              height: '60px',
+              background: '#dcfce7',
+              color: '#15803d',
               borderRadius: '50%',
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              fontSize: '26px',
-              margin: '0 auto 16px auto',
-              fontWeight: 'bold'
+              margin: '0 auto 20px auto'
             }}>
-              ✓
+              <CheckCircle2 size={32} />
             </div>
-            <h4 style={{ margin: '0 0 8px 0', color: '#1a202c', fontSize: '18px', fontWeight: 'bold' }}>Added Successfully!</h4>
-            <p style={{ margin: 0, color: '#4a5568', fontSize: '14px', lineHeight: '1.5' }}>Hotel mapping has been saved. Redirecting to directory...</p>
+            <h4 style={{ margin: '0 0 10px 0', color: '#0f172a', fontSize: '20px', fontWeight: '700' }}>Added Successfully!</h4>
+            <p style={{ margin: 0, color: '#475569', fontSize: '14px', lineHeight: '1.5' }}>Hotel mapping has been saved. Redirecting to directory...</p>
           </div>
         </div>
       )}
 
       {formError && (
-        <div style={{ marginBottom: '20px', padding: '12px 15px', background: '#fed7d7', color: '#9b2c2c', borderRadius: '6px', fontSize: '14px' }}>
-          {formError}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px', padding: '14px 18px', background: '#fef2f2', color: '#dc2626', borderRadius: '10px', fontSize: '14px', border: '1px solid #fee2e2' }}>
+          <AlertCircle size={18} style={{ flexShrink: 0 }} />
+          <span>{formError}</span>
         </div>
       )}
 
-      <form onSubmit={handleAddHotel} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <form onSubmit={handleAddHotel} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '22px' }}>
+        
+        {/* Airline Name */}
         <div>
-          <label style={{ display: 'block', marginBottom: '5px', fontSize: '13px', fontWeight: 'bold', color: '#4a5568' }}>Airline Name *</label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+            <Plane size={15} color="#64748b" />
+            Airline Name <span style={{ color: '#ef4444' }}>*</span>
+          </label>
           <input 
             type="text" 
             name="airline_name" 
@@ -126,11 +152,18 @@ export default function AddHotelSection({ onSuccess, setActiveTab }) {
             value={newHotel.airline_name} 
             onChange={handleInputChange} 
             required 
-            style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff', boxSizing: 'border-box' }} 
+            style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
+            onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+            onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
           />
         </div>
+
+        {/* Hotel Name */}
         <div>
-          <label style={{ display: 'block', marginBottom: '5px', fontSize: '13px', fontWeight: 'bold', color: '#4a5568' }}>Hotel Name *</label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+            <Building2 size={15} color="#64748b" />
+            Hotel Name <span style={{ color: '#ef4444' }}>*</span>
+          </label>
           <input 
             type="text" 
             name="hotel_name" 
@@ -138,60 +171,122 @@ export default function AddHotelSection({ onSuccess, setActiveTab }) {
             value={newHotel.hotel_name} 
             onChange={handleInputChange} 
             required 
-            style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff', boxSizing: 'border-box' }} 
+            style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
+            onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+            onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
           />
         </div>
+
+        {/* Hotel Address */}
         <div>
-          <label style={{ display: 'block', marginBottom: '5px', fontSize: '13px', fontWeight: 'bold', color: '#4a5568' }}>Hotel Address</label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+            <MapPin size={15} color="#64748b" />
+            Hotel Address
+          </label>
           <input 
             type="text" 
             name="hotel_address" 
             placeholder="e.g. 123 Main St" 
             value={newHotel.hotel_address} 
             onChange={handleInputChange} 
-            style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff', boxSizing: 'border-box' }} 
+            style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
+            onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+            onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
           />
         </div>
+
+        {/* Contact Number */}
         <div>
-          <label style={{ display: 'block', marginBottom: '5px', fontSize: '13px', fontWeight: 'bold', color: '#4a5568' }}>Contact Number</label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+            <Phone size={15} color="#64748b" />
+            Contact Number
+          </label>
           <input 
             type="text" 
             name="contact_number" 
             placeholder="e.g. +1 555-0199" 
             value={newHotel.contact_number} 
             onChange={handleInputChange} 
-            style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff', boxSizing: 'border-box' }} 
+            style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
+            onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+            onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
           />
         </div>
+
+        {/* Email Address */}
         <div>
-          <label style={{ display: 'block', marginBottom: '5px', fontSize: '13px', fontWeight: 'bold', color: '#4a5568' }}>Email Address(es)</label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+            <Mail size={15} color="#64748b" />
+            Email Address(es)
+          </label>
           <input 
             type="text" 
             name="email_address" 
             placeholder="e.g. reservations@hotel.com" 
             value={newHotel.email_address} 
             onChange={handleInputChange} 
-            style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff', boxSizing: 'border-box' }} 
+            style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
+            onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+            onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
           />
         </div>
+
+        {/* Status */}
         <div>
-          <label style={{ display: 'block', marginBottom: '5px', fontSize: '13px', fontWeight: 'bold', color: '#4a5568' }}>Status</label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+            <ToggleLeft size={15} color="#64748b" />
+            Status
+          </label>
           <select 
             name="status" 
             value={newHotel.status} 
             onChange={handleInputChange} 
-            style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #cbd5e0', background: '#fff', boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', cursor: 'pointer', transition: 'border-color 0.2s' }}
+            onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+            onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
           >
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
           </select>
         </div>
+
+        {/* Submit Button */}
         <button 
           type="submit" 
           disabled={submitting} 
-          style={{ gridColumn: 'span 2', padding: '12px', background: '#3182ce', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer', marginTop: '10px', opacity: submitting ? 0.7 : 1 }}
+          style={{ 
+            gridColumn: 'span 2', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            gap: '8px', 
+            padding: '13px', 
+            background: '#2563eb', 
+            color: '#fff', 
+            border: 'none', 
+            borderRadius: '8px', 
+            fontWeight: '600', 
+            cursor: submitting ? 'not-allowed' : 'pointer', 
+            marginTop: '10px', 
+            opacity: submitting ? 0.7 : 1,
+            fontSize: '14px',
+            boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            transition: 'background 0.2s'
+          }}
+          onMouseOver={(e) => { if (!submitting) e.currentTarget.style.background = '#1d4ed8'; }}
+          onMouseOut={(e) => { if (!submitting) e.currentTarget.style.background = '#2563eb'; }}
         >
-          {submitting ? 'Saving Hotel to Database...' : 'Save Hotel to Database'}
+          {submitting ? (
+            <>
+              <Loader2 size={18} className="animate-spin" />
+              <span>Saving Hotel to Database...</span>
+            </>
+          ) : (
+            <>
+              <Save size={18} />
+              <span>Save Hotel to Database</span>
+            </>
+          )}
         </button>
       </form>
     </div>
