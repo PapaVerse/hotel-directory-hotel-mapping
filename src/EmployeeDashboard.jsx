@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Building2, PlusCircle, LogOut, UserCheck } from 'lucide-react';
+import { Building2, PlusCircle, LogOut, UserCheck, Plane } from 'lucide-react';
 import HotelDirectorySection from './EmployeeSections/HotelDirectorySection';
+import TransportDirectorySection from './EmployeeSections/TransportDirectorySection';
 import AddHotelSection from './EmployeeSections/AddHotelSection';
 
 export default function EmployeeDashboard({ currentUser, onLogout }) {
@@ -8,7 +9,7 @@ export default function EmployeeDashboard({ currentUser, onLogout }) {
 
   return (
     <div style={{ padding: '30px 40px', fontFamily: 'Inter, system-ui, sans-serif', width: '100%', minHeight: '100vh', boxSizing: 'border-box', background: '#f8fafc', color: '#1e293b' }}>
-      
+
       {/* Modern Clean Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', background: '#ffffff', padding: '20px 30px', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)', border: '1px solid #e2e8f0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -26,7 +27,7 @@ export default function EmployeeDashboard({ currentUser, onLogout }) {
             </span>
           </div>
         </div>
-        
+
         <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f1f5f9', padding: '8px 14px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
             <UserCheck size={16} color="#64748b" />
@@ -69,6 +70,29 @@ export default function EmployeeDashboard({ currentUser, onLogout }) {
           <Building2 size={18} />
           Hotel Directory
         </button>
+
+        <button
+          onClick={() => setActiveTab('transport')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '12px 24px',
+            background: activeTab === 'transport' ? '#2563eb' : '#ffffff',
+            color: activeTab === 'transport' ? '#ffffff' : '#475569',
+            border: activeTab === 'transport' ? 'none' : '1px solid #e2e8f0',
+            borderRadius: '10px',
+            cursor: 'pointer',
+            fontWeight: '600',
+            fontSize: '14px',
+            boxShadow: activeTab === 'transport' ? '0 4px 6px -1px rgba(37, 99, 235, 0.2)' : '0 1px 2px 0 rgba(0, 0, 0, 0.02)',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          <Plane size={18} />
+          Transport Directory
+        </button>
+
         <button
           onClick={() => setActiveTab('add')}
           style={{
@@ -95,6 +119,7 @@ export default function EmployeeDashboard({ currentUser, onLogout }) {
       {/* Tab Content Rendering Container */}
       <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.02)', padding: '24px' }}>
         {activeTab === 'directory' && <HotelDirectorySection />}
+        {activeTab === 'transport' && <TransportDirectorySection currentUser={currentUser} />}
         {activeTab === 'add' && <AddHotelSection onSuccess={() => setActiveTab('directory')} />}
       </div>
     </div>

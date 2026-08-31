@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Building2, PlusCircle, UserPlus, Users, History, LogOut, UserCheck, ShieldAlert } from 'lucide-react';
+import { Building2, PlusCircle, UserPlus, Users, History, LogOut, UserCheck, ShieldAlert, Bus } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import AddHotelSection from './AdminSections/AddHotelSection';
 import CreateUserSection from './AdminSections/CreateUserSection';
 import HotelDirectorySection from './AdminSections/HotelDirectorySection';
+import TransportDirectorySection from './AdminSections/TransportDirectorySection'; // Import your transport directory section
 import ManageUsersPage from './AdminSections/ManageUsersPage';
 import AuditTrail from './AdminSections/AuditTrail';
 
@@ -291,6 +292,7 @@ export default function AdminDashboard({ currentUser, onLogout }) {
       <div style={{ display: 'flex', gap: '10px', marginBottom: '30px', flexWrap: 'wrap' }}>
         {[
           { id: 'directory', label: 'Hotel Directory', icon: Building2 },
+          { id: 'transportDirectory', label: 'Transport Directory', icon: Bus },
           { id: 'addHotel', label: 'Add New Hotel', icon: PlusCircle },
           { id: 'addUser', label: 'Create User Account', icon: UserPlus },
           { id: 'manage-users', label: 'Manage Users', icon: Users },
@@ -337,6 +339,10 @@ export default function AdminDashboard({ currentUser, onLogout }) {
             logAudit={logAudit}
             currentUser={currentUser}
           />
+        )}
+
+        {activeTab === 'transportDirectory' && (
+          <TransportDirectorySection currentUser={currentUser} />
         )}
 
         {activeTab === 'addHotel' && (
