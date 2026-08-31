@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { Building2, PlusCircle, UserPlus, Users, History, LogOut, UserCheck, ShieldAlert } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import AddHotelSection from './AdminSections/AddHotelSection';
 import CreateUserSection from './AdminSections/CreateUserSection';
 import HotelDirectorySection from './AdminSections/HotelDirectorySection';
 import ManageUsersPage from './AdminSections/ManageUsersPage';
+import AuditTrail from './AdminSections/AuditTrail';
 
 export default function AdminDashboard({ currentUser, onLogout }) {
   const [activeTab, setActiveTab] = useState('directory');
@@ -57,6 +59,25 @@ export default function AdminDashboard({ currentUser, onLogout }) {
     }
   }
 
+  // Helper function to log actions to the audit_logs table
+  async function logAudit(actionType, tableName, recordName, details) {
+    try {
+      await supabase.from('audit_logs').insert([
+        {
+          action_type: actionType,
+          table_name: tableName,
+          record_name: recordName,
+          actor_name: currentUser?.employee_name || currentUser?.eid || 'System User',
+          actor_eid: currentUser?.eid || 'SYS-001',
+          actor_role: currentUser?.role || 'admin',
+          details: details,
+        }
+      ]);
+    } catch (err) {
+      console.error('Error logging audit trail:', err.message);
+    }
+  }
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -67,6 +88,14 @@ export default function AdminDashboard({ currentUser, onLogout }) {
     try {
       const { error } = await supabase.from('hotel_directory').insert([formData]);
       if (error) throw error;
+
+      // Log audit trail for adding a hotel
+      await logAudit(
+        'INSERT',
+        'hotel_directory',
+        formData.hotel_name,
+        `Added hotel mapping for airline ${formData.airline_name} located at ${formData.hotel_address}`
+      );
 
       setFormData({
         airline_name: '',
@@ -100,6 +129,14 @@ export default function AdminDashboard({ currentUser, onLogout }) {
       const { error } = await supabase.from('app_users').insert([newUser]);
       if (error) throw error;
 
+      // Log audit trail for creating a user
+      await logAudit(
+        'INSERT',
+        'app_users',
+        newUser.employee_name || newUser.eid,
+        `Created new user account with EID ${newUser.eid} and role ${newUser.role}`
+      );
+
       setNewUser({ eid: '', employee_name: '', password: '', role: 'employee' });
 
       setSuccessModal({
@@ -132,6 +169,14 @@ export default function AdminDashboard({ currentUser, onLogout }) {
       const { error } = await supabase.from('app_users').delete().eq(queryKey, queryVal);
       if (error) throw error;
       
+      // Log audit trail for deleting a user
+      await logAudit(
+        'DELETE',
+        'app_users',
+        usr.employee_name || usr.eid,
+        `Deleted user account with EID ${usr.eid}`
+      );
+
       setDeleteModal({ show: false, user: null });
       setUserRefreshKey(prev => prev + 1); // Triggers instant re-fetch in table
       
@@ -161,104 +206,42 @@ export default function AdminDashboard({ currentUser, onLogout }) {
   });
 
   return (
-    <div style={{ padding: '30px 40px', fontFamily: 'Arial, sans-serif', width: '100%', minHeight: '100vh', boxSizing: 'border-box', background: '#f4f6f9', color: '#333', position: 'relative' }}>
+    <div style={{ padding: '30px 40px', fontFamily: 'Inter, system-ui, sans-serif', width: '100%', minHeight: '100vh', boxSizing: 'border-box', background: '#f8fafc', color: '#1e293b', position: 'relative' }}>
       
       {/* Success Card Modal Overlay */}
       {successModal.show && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100vw',
-          height: '100vh',
-          background: 'rgba(0, 0, 0, 0.4)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 9999
-        }}>
-          <div style={{
-            background: '#ffffff',
-            padding: '40px 50px',
-            borderRadius: '12px',
-            boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-            textAlign: 'center',
-            maxWidth: '400px',
-            width: '90%'
-          }}>
-            <div style={{
-              width: '60px',
-              height: '60px',
-              background: '#c6f6d5',
-              borderRadius: '50%',
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              margin: '0 auto 20px auto',
-              color: '#22543d',
-              fontSize: '28px',
-              fontWeight: 'bold'
-            }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 9999 }}>
+          <div style={{ background: '#ffffff', padding: '40px 50px', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)', textAlign: 'center', maxWidth: '400px', width: '90%', border: '1px solid #e2e8f0' }}>
+            <div style={{ width: '60px', height: '60px', background: '#dcfce7', borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 20px auto', color: '#15803d', fontSize: '26px', fontWeight: 'bold' }}>
               ✓
             </div>
-            <h2 style={{ margin: '0 0 10px 0', color: '#1a202c', fontSize: '20px' }}>{successModal.title}</h2>
-            <p style={{ margin: 0, color: '#4a5568', fontSize: '14px', lineHeight: '1.5' }}>{successModal.message}</p>
+            <h2 style={{ margin: '0 0 10px 0', color: '#0f172a', fontSize: '20px', fontWeight: '700' }}>{successModal.title}</h2>
+            <p style={{ margin: 0, color: '#475569', fontSize: '14px', lineHeight: '1.5' }}>{successModal.message}</p>
           </div>
         </div>
       )}
 
       {/* Delete Confirmation Modal Overlay */}
       {deleteModal.show && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100vw',
-          height: '100vh',
-          background: 'rgba(0, 0, 0, 0.4)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 9999
-        }}>
-          <div style={{
-            background: '#ffffff',
-            padding: '40px 50px',
-            borderRadius: '12px',
-            boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-            textAlign: 'center',
-            maxWidth: '400px',
-            width: '90%'
-          }}>
-            <div style={{
-              width: '60px',
-              height: '60px',
-              background: '#fed7d7',
-              borderRadius: '50%',
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              margin: '0 auto 20px auto',
-              color: '#9b2c2c',
-              fontSize: '28px',
-              fontWeight: 'bold'
-            }}>
-              !
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 9999 }}>
+          <div style={{ background: '#ffffff', padding: '40px 50px', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)', textAlign: 'center', maxWidth: '400px', width: '90%', border: '1px solid #e2e8f0' }}>
+            <div style={{ width: '60px', height: '60px', background: '#fee2e2', borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 20px auto', color: '#dc2626' }}>
+              <ShieldAlert size={28} />
             </div>
-            <h2 style={{ margin: '0 0 10px 0', color: '#1a202c', fontSize: '20px' }}>Are you sure?</h2>
-            <p style={{ margin: '0 0 25px 0', color: '#4a5568', fontSize: '14px', lineHeight: '1.5' }}>
-              Are you sure you want to delete user account: <b>{deleteModal.user?.eid}</b>?
+            <h2 style={{ margin: '0 0 10px 0', color: '#0f172a', fontSize: '20px', fontWeight: '700' }}>Are you sure?</h2>
+            <p style={{ margin: '0 0 25px 0', color: '#475569', fontSize: '14px', lineHeight: '1.5' }}>
+              Are you sure you want to delete user account: <b style={{ color: '#0f172a' }}>{deleteModal.user?.eid}</b>?
             </p>
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <button 
                 onClick={() => setDeleteModal({ show: false, user: null })} 
-                style={{ padding: '10px 20px', background: '#e2e8f0', color: '#4a5568', border: 'none', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
+                style={{ padding: '10px 20px', background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', fontSize: '14px' }}
               >
                 Cancel
               </button>
               <button 
                 onClick={executeDeleteUser} 
-                style={{ padding: '10px 20px', background: '#e53e3e', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
+                style={{ padding: '10px 20px', background: '#ef4444', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', fontSize: '14px', boxShadow: '0 1px 2px 0 rgba(0,0,0,0.05)' }}
               >
                 Yes, Delete
               </button>
@@ -268,120 +251,119 @@ export default function AdminDashboard({ currentUser, onLogout }) {
       )}
 
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', background: '#ffffff', padding: '20px 30px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', background: '#ffffff', padding: '20px 30px', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)', border: '1px solid #e2e8f0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <img 
             src="/Hotel Mapping.jpg" 
             alt="Hotel Mapping Logo" 
-            style={{ width: '45px', height: 'auto', objectFit: 'contain', borderRadius: '6px', display: 'block' }} 
+            style={{ width: '45px', height: 'auto', objectFit: 'contain', borderRadius: '8px', display: 'block' }} 
           />
-          <h1 style={{ color: '#1a202c', margin: 0, fontSize: '24px' }}>Hotel Mapping & Contact Directory <span style={{ fontSize: '14px', color: '#e53e3e', fontWeight: 'normal' }}>(Admin)</span></h1>
+          <div>
+            <h1 style={{ color: '#0f172a', margin: 0, fontSize: '22px', fontWeight: '700', letterSpacing: '-0.025em' }}>
+              Hotel Mapping & Contact Directory
+            </h1>
+            <span style={{ fontSize: '13px', color: '#ef4444', fontWeight: '600', background: '#fef2f2', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginTop: '4px', border: '1px solid #fee2e2' }}>
+              Admin Portal
+            </span>
+          </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <span style={{ color: '#4a5568', fontSize: '14px' }}>
-          Logged in as: <b>{currentUser.employee_name || currentUser.eid}</b> ({currentUser.eid}) (ADMIN)
-        </span>
-          <button onClick={onLogout} style={{ padding: '8px 15px', background: '#e53e3e', color: '#fff', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+        
+        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f1f5f9', padding: '8px 14px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+            <UserCheck size={16} color="#64748b" />
+            <span style={{ color: '#475569', fontSize: '13px', fontWeight: '500' }}>
+              {currentUser.employee_name || currentUser.eid} <span style={{ color: '#94a3b8' }}>({currentUser.eid})</span>
+            </span>
+          </div>
+          <button 
+            onClick={onLogout} 
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '9px 16px', background: '#ef4444', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '13px', transition: 'background 0.2s', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}
+            onMouseOver={(e) => e.currentTarget.style.background = '#dc2626'}
+            onMouseOut={(e) => e.currentTarget.style.background = '#ef4444'}
+          >
+            <LogOut size={16} />
             Logout
           </button>
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '25px', borderBottom: '2px solid #e2e8f0', paddingBottom: '10px' }}>
-        <button
-          onClick={() => setActiveTab('directory')}
-          style={{
-            padding: '10px 20px',
-            background: activeTab === 'directory' ? '#3182ce' : '#ffffff',
-            color: activeTab === 'directory' ? '#fff' : '#4a5568',
-            border: activeTab === 'directory' ? 'none' : '1px solid #cbd5e0',
-            borderRadius: '6px',
-            fontWeight: 'bold',
-            cursor: 'pointer',
-            boxShadow: activeTab === 'directory' ? '0 2px 4px rgba(49, 130, 206, 0.2)' : 'none'
-          }}
-        >
-          Hotel Directory
-        </button>
-        <button
-          onClick={() => setActiveTab('addHotel')}
-          style={{
-            padding: '10px 20px',
-            background: activeTab === 'addHotel' ? '#3182ce' : '#ffffff',
-            color: activeTab === 'addHotel' ? '#fff' : '#4a5568',
-            border: activeTab === 'addHotel' ? 'none' : '1px solid #cbd5e0',
-            borderRadius: '6px',
-            fontWeight: 'bold',
-            cursor: 'pointer',
-            boxShadow: activeTab === 'addHotel' ? '0 2px 4px rgba(49, 130, 206, 0.2)' : 'none'
-          }}
-        >
-          Add New Hotel
-        </button>
-        <button
-          onClick={() => setActiveTab('addUser')}
-          style={{
-            padding: '10px 20px',
-            background: activeTab === 'addUser' ? '#3182ce' : '#ffffff',
-            color: activeTab === 'addUser' ? '#fff' : '#4a5568',
-            border: activeTab === 'addUser' ? 'none' : '1px solid #cbd5e0',
-            borderRadius: '6px',
-            fontWeight: 'bold',
-            cursor: 'pointer',
-            boxShadow: activeTab === 'addUser' ? '0 2px 4px rgba(49, 130, 206, 0.2)' : 'none'
-          }}
-        >
-          Create User Account
-        </button>
-        <button 
-          onClick={() => setActiveTab('manage-users')} 
-          style={{
-            padding: '10px 20px',
-            background: activeTab === 'manage-users' ? '#3182ce' : '#ffffff',
-            color: activeTab === 'manage-users' ? '#fff' : '#4a5568',
-            border: activeTab === 'manage-users' ? 'none' : '1px solid #cbd5e0',
-            borderRadius: '6px',
-            fontWeight: 'bold',
-            cursor: 'pointer',
-            boxShadow: activeTab === 'manage-users' ? '0 2px 4px rgba(49, 130, 206, 0.2)' : 'none'
-          }}
-        >
-          Manage Users
-        </button>
+      {/* Navigation Tabs with Icons */}
+      <div style={{ display: 'flex', gap: '10px', marginBottom: '30px', flexWrap: 'wrap' }}>
+        {[
+          { id: 'directory', label: 'Hotel Directory', icon: Building2 },
+          { id: 'addHotel', label: 'Add New Hotel', icon: PlusCircle },
+          { id: 'addUser', label: 'Create User Account', icon: UserPlus },
+          { id: 'manage-users', label: 'Manage Users', icon: Users },
+          { id: 'audit-trail', label: 'Audit Trail', icon: History }
+        ].map((tab) => {
+          const IconComponent = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 20px',
+                background: isActive ? '#2563eb' : '#ffffff',
+                color: isActive ? '#ffffff' : '#475569',
+                border: isActive ? 'none' : '1px solid #e2e8f0',
+                borderRadius: '10px',
+                fontWeight: '600',
+                fontSize: '14px',
+                cursor: 'pointer',
+                boxShadow: isActive ? '0 4px 6px -1px rgba(37, 99, 235, 0.2)' : '0 1px 2px 0 rgba(0, 0, 0, 0.02)',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <IconComponent size={18} />
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tab Content Panels */}
-      {activeTab === 'directory' && (
-        <HotelDirectorySection 
-          searchQuery={searchQuery} 
-          setSearchQuery={setSearchQuery} 
-          loading={loading} 
-          filteredHotels={filteredHotels} 
-          onHotelUpdated={fetchHotels}
-        />
-      )}
+      {/* Tab Content Panels Container */}
+      <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.02)', padding: '24px' }}>
+        {activeTab === 'directory' && (
+          <HotelDirectorySection 
+            searchQuery={searchQuery} 
+            setSearchQuery={setSearchQuery} 
+            loading={loading} 
+            filteredHotels={filteredHotels} 
+            onHotelUpdated={fetchHotels}
+            logAudit={logAudit}
+            currentUser={currentUser}
+          />
+        )}
 
-      {activeTab === 'addHotel' && (
-        <AddHotelSection 
-          formData={formData} 
-          handleInputChange={handleInputChange} 
-          handleAddHotel={handleAddHotel} 
-          setActiveTab={setActiveTab}
-        />
-      )}
+        {activeTab === 'addHotel' && (
+          <AddHotelSection 
+            formData={formData} 
+            handleInputChange={handleInputChange} 
+            handleAddHotel={handleAddHotel} 
+            setActiveTab={setActiveTab}
+          />
+        )}
 
-      {activeTab === 'addUser' && (
-        <CreateUserSection 
-          newUser={newUser} 
-          setNewUser={setNewUser} 
-          handleCreateUser={handleCreateUser} 
-        />
-      )}
+        {activeTab === 'addUser' && (
+          <CreateUserSection 
+            newUser={newUser} 
+            setNewUser={setNewUser} 
+            handleCreateUser={handleCreateUser} 
+          />
+        )}
 
-      {activeTab === 'manage-users' && (
-        <ManageUsersPage onDeleteClick={confirmDeleteUser} refreshTrigger={userRefreshKey} />
-      )}
+        {activeTab === 'manage-users' && (
+          <ManageUsersPage onDeleteClick={confirmDeleteUser} refreshTrigger={userRefreshKey} />
+        )}
+
+        {activeTab === 'audit-trail' && (
+          <AuditTrail />
+        )}
+      </div>
     </div>
   );
 }

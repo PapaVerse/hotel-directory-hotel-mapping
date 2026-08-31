@@ -1,71 +1,99 @@
 import { useState } from 'react';
+import { Building2, PlusCircle, LogOut, UserCheck } from 'lucide-react';
 import HotelDirectorySection from './EmployeeSections/HotelDirectorySection';
 import AddHotelSection from './EmployeeSections/AddHotelSection';
 
 export default function EmployeeDashboard({ currentUser, onLogout }) {
-  const [activeTab, setActiveTab] = useState('directory'); // 'directory' or 'add'
+  const [activeTab, setActiveTab] = useState('directory');
 
   return (
-    <div style={{ padding: '30px 40px', fontFamily: 'Arial, sans-serif', width: '100%', minHeight: '100vh', boxSizing: 'border-box', background: '#f4f6f9', color: '#333' }}>
+    <div style={{ padding: '30px 40px', fontFamily: 'Inter, system-ui, sans-serif', width: '100%', minHeight: '100vh', boxSizing: 'border-box', background: '#f8fafc', color: '#1e293b' }}>
       
-      {/* Header matching Admin style */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', background: '#ffffff', padding: '20px 30px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+      {/* Modern Clean Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', background: '#ffffff', padding: '20px 30px', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)', border: '1px solid #e2e8f0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <img 
             src="/Hotel Mapping.jpg" 
             alt="Hotel Mapping Logo" 
-            style={{ width: '45px', height: 'auto', objectFit: 'contain', borderRadius: '6px', display: 'block' }} 
+            style={{ width: '45px', height: 'auto', objectFit: 'contain', borderRadius: '8px', display: 'block' }} 
           />
-          <h1 style={{ color: '#1a202c', margin: 0, fontSize: '24px' }}>
-            Hotel Mapping & Contact Directory <span style={{ fontSize: '14px', color: '#3182ce', fontWeight: 'normal' }}>(Employee)</span>
-          </h1>
+          <div>
+            <h1 style={{ color: '#0f172a', margin: 0, fontSize: '22px', fontWeight: '700', letterSpacing: '-0.025em' }}>
+              Hotel Mapping & Contact Directory
+            </h1>
+            <span style={{ fontSize: '13px', color: '#3b82f6', fontWeight: '600', background: '#eff6ff', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginTop: '4px' }}>
+              Employee Portal
+            </span>
+          </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <span style={{ color: '#4a5568', fontSize: '14px' }}>
-            Logged in as: <b>{currentUser.employee_name || currentUser.eid}</b> ({currentUser.eid}) (EMPLOYEE)
-          </span>
-          <button onClick={onLogout} style={{ padding: '8px 15px', background: '#e53e3e', color: '#fff', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+        
+        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f1f5f9', padding: '8px 14px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+            <UserCheck size={16} color="#64748b" />
+            <span style={{ color: '#475569', fontSize: '13px', fontWeight: '500' }}>
+              {currentUser.employee_name || currentUser.eid} <span style={{ color: '#94a3b8' }}>({currentUser.eid})</span>
+            </span>
+          </div>
+          <button 
+            onClick={onLogout} 
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '9px 16px', background: '#ef4444', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '13px', transition: 'background 0.2s', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' }}
+            onMouseOver={(e) => e.currentTarget.style.background = '#dc2626'}
+            onMouseOut={(e) => e.currentTarget.style.background = '#ef4444'}
+          >
+            <LogOut size={16} />
             Logout
           </button>
         </div>
       </div>
 
-      {/* Clickable Navigation Tabs */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '25px', borderBottom: '2px solid #e2e8f0', paddingBottom: '10px' }}>
+      {/* Modern Navigation Tabs with Icons */}
+      <div style={{ display: 'flex', gap: '12px', marginBottom: '30px' }}>
         <button
           onClick={() => setActiveTab('directory')}
           style={{
-            padding: '10px 20px',
-            background: activeTab === 'directory' ? '#3182ce' : '#ffffff',
-            color: activeTab === 'directory' ? '#ffffff' : '#4a5568',
-            border: activeTab === 'directory' ? 'none' : '1px solid #cbd5e0',
-            borderRadius: '6px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '12px 24px',
+            background: activeTab === 'directory' ? '#2563eb' : '#ffffff',
+            color: activeTab === 'directory' ? '#ffffff' : '#475569',
+            border: activeTab === 'directory' ? 'none' : '1px solid #e2e8f0',
+            borderRadius: '10px',
             cursor: 'pointer',
-            fontWeight: 'bold',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+            fontWeight: '600',
+            fontSize: '14px',
+            boxShadow: activeTab === 'directory' ? '0 4px 6px -1px rgba(37, 99, 235, 0.2)' : '0 1px 2px 0 rgba(0, 0, 0, 0.02)',
+            transition: 'all 0.2s ease'
           }}
         >
+          <Building2 size={18} />
           Hotel Directory
         </button>
         <button
           onClick={() => setActiveTab('add')}
           style={{
-            padding: '10px 20px',
-            background: activeTab === 'add' ? '#3182ce' : '#ffffff',
-            color: activeTab === 'add' ? '#ffffff' : '#4a5568',
-            border: activeTab === 'add' ? 'none' : '1px solid #cbd5e0',
-            borderRadius: '6px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '12px 24px',
+            background: activeTab === 'add' ? '#2563eb' : '#ffffff',
+            color: activeTab === 'add' ? '#ffffff' : '#475569',
+            border: activeTab === 'add' ? 'none' : '1px solid #e2e8f0',
+            borderRadius: '10px',
             cursor: 'pointer',
-            fontWeight: 'bold',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+            fontWeight: '600',
+            fontSize: '14px',
+            boxShadow: activeTab === 'add' ? '0 4px 6px -1px rgba(37, 99, 235, 0.2)' : '0 1px 2px 0 rgba(0, 0, 0, 0.02)',
+            transition: 'all 0.2s ease'
           }}
         >
-          + Add New Hotel
+          <PlusCircle size={18} />
+          Add New Hotel
         </button>
       </div>
 
-      {/* Tab Content Rendering */}
-      <div>
+      {/* Tab Content Rendering Container */}
+      <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.02)', padding: '24px' }}>
         {activeTab === 'directory' && <HotelDirectorySection />}
         {activeTab === 'add' && <AddHotelSection onSuccess={() => setActiveTab('directory')} />}
       </div>
