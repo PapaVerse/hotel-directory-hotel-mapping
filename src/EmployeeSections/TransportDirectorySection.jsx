@@ -446,6 +446,7 @@ export default function TransportDirectorySection({ currentUser }) {
               <Upload size={14} />
               <span>Export Selected</span>
             </button>
+            {/*
             <button
               type="button"
               onClick={confirmBulkDelete}
@@ -454,6 +455,7 @@ export default function TransportDirectorySection({ currentUser }) {
               <Trash2 size={14} />
               <span>Delete Selected</span>
             </button>
+            */ }
           </div>
         )}
       </div>
@@ -604,6 +606,7 @@ export default function TransportDirectorySection({ currentUser }) {
                             <Edit3 size={13} />
                             <span>Edit</span>
                           </button>
+                          {/*
                           <button
                             type="button"
                             onClick={() => confirmDelete(item)}
@@ -612,6 +615,7 @@ export default function TransportDirectorySection({ currentUser }) {
                             <Trash2 size={13} />
                             <span>Delete</span>
                           </button>
+                          */ }
                         </div>
                       </td>
                     </tr>

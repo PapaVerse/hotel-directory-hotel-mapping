@@ -670,6 +670,7 @@ export default function HotelDirectorySection({ isAdmin = true, currentUser, onH
             >
               Mark Inactive
             </button>
+            {/*
             {isAdmin && (
               <button
                 type="button"
@@ -679,6 +680,7 @@ export default function HotelDirectorySection({ isAdmin = true, currentUser, onH
                 Delete Selected
               </button>
             )}
+            */}
           </div>
         </div>
       )}
@@ -864,6 +866,7 @@ export default function HotelDirectorySection({ isAdmin = true, currentUser, onH
                               >
                                 {copiedKey === `row-${hotel.id}` ? 'Copied!' : '📋'}
                               </button>
+                              {/*
                               {isAdmin && (
                                 <button
                                   type="button"
@@ -874,6 +877,7 @@ export default function HotelDirectorySection({ isAdmin = true, currentUser, onH
                                   {isDeleting ? 'Deleting...' : 'Delete'}
                                 </button>
                               )}
+                              */}
                             </div>
                           )}
                         </td>
