@@ -6,7 +6,9 @@ import {
   Lock, 
   Shield, 
   KeyRound, 
-  Loader2 
+  Loader2,
+  Building2,
+  Network
 } from 'lucide-react';
 
 export default function CreateUserSection({ newUser, setNewUser, handleCreateUser }) {
@@ -34,7 +36,7 @@ export default function CreateUserSection({ newUser, setNewUser, handleCreateUse
         </div>
         <div>
           <h3 style={{ margin: 0, color: '#0f172a', fontSize: '18px', fontWeight: '700', letterSpacing: '-0.025em' }}>Create New Login Account</h3>
-          <p style={{ margin: '2px 0 0 0', color: '#64748b', fontSize: '13px' }}>Set up system credentials and assign user roles</p>
+          <p style={{ margin: '2px 0 0 0', color: '#64748b', fontSize: '13px' }}>Set up system credentials, department, cluster, and assign user roles</p>
         </div>
       </div>
 
@@ -49,7 +51,7 @@ export default function CreateUserSection({ newUser, setNewUser, handleCreateUse
           <input 
             type="text" 
             placeholder="e.g. emp123" 
-            value={newUser.eid} 
+            value={newUser.eid || ''} 
             onChange={(e) => setNewUser({...newUser, eid: e.target.value})} 
             required 
             style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
@@ -85,7 +87,7 @@ export default function CreateUserSection({ newUser, setNewUser, handleCreateUse
           <input 
             type="password" 
             placeholder="••••••••" 
-            value={newUser.password} 
+            value={newUser.password || ''} 
             onChange={(e) => setNewUser({...newUser, password: e.target.value})} 
             required 
             style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
@@ -101,7 +103,7 @@ export default function CreateUserSection({ newUser, setNewUser, handleCreateUse
             User Role
           </label>
           <select 
-            value={newUser.role} 
+            value={newUser.role || 'employee'} 
             onChange={(e) => setNewUser({...newUser, role: e.target.value})} 
             style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', cursor: 'pointer', transition: 'border-color 0.2s' }}
             onFocus={(e) => e.target.style.borderColor = '#2563eb'}
@@ -110,6 +112,40 @@ export default function CreateUserSection({ newUser, setNewUser, handleCreateUse
             <option value="employee">Employee</option>
             <option value="admin">Admin</option>
           </select>
+        </div>
+
+        {/* Department */}
+        <div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+            <Building2 size={15} color="#64748b" />
+            Department
+          </label>
+          <input 
+            type="text" 
+            placeholder="e.g. Operations" 
+            value={newUser.department || ''} 
+            onChange={(e) => setNewUser({...newUser, department: e.target.value})} 
+            style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
+            onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+            onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
+          />
+        </div>
+
+        {/* Cluster */}
+        <div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+            <Network size={15} color="#64748b" />
+            Cluster
+          </label>
+          <input 
+            type="text" 
+            placeholder="e.g. Cluster A" 
+            value={newUser.cluster || ''} 
+            onChange={(e) => setNewUser({...newUser, cluster: e.target.value})} 
+            style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
+            onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+            onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
+          />
         </div>
 
         {/* Submit Button */}

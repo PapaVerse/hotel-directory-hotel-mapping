@@ -12,13 +12,20 @@ import {
   Trash2, 
   X, 
   Save, 
-  Loader2 
+  Loader2,
+  Building2,
+  Network,
+  Filter
 } from 'lucide-react';
 
 export default function ManageUsersPage({ onDeleteClick, refreshTrigger }) {
   const [usersList, setUsersList] = useState([]);
   const [editingUser, setEditingUser] = useState(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  
+  // Filter states
+  const [selectedDepartment, setSelectedDepartment] = useState('ALL');
+  const [selectedCluster, setSelectedCluster] = useState('ALL');
 
   useEffect(() => {
     fetchUsers();
@@ -47,6 +54,8 @@ export default function ManageUsersPage({ onDeleteClick, refreshTrigger }) {
       const updateData = {
         employee_name: editingUser.employee_name,
         role: editingUser.role,
+        department: editingUser.department,
+        cluster: editingUser.cluster,
       };
 
       if (editingUser.password && editingUser.password.trim() !== '') {
@@ -70,6 +79,17 @@ export default function ManageUsersPage({ onDeleteClick, refreshTrigger }) {
     }
   };
 
+  // Derive unique department and cluster lists for dropdown filters
+  const departments = ['ALL', ...new Set(usersList.map((usr) => usr.department).filter(Boolean))];
+  const clusters = ['ALL', ...new Set(usersList.map((usr) => usr.cluster).filter(Boolean))];
+
+  // Filtered users logic
+  const filteredUsers = usersList.filter((usr) => {
+    const matchesDept = selectedDepartment === 'ALL' || usr.department === selectedDepartment;
+    const matchesCluster = selectedCluster === 'ALL' || usr.cluster === selectedCluster;
+    return matchesDept && matchesCluster;
+  });
+
   return (
     <div style={{ padding: '25px 35px', maxWidth: '1400px', margin: '0 auto', fontFamily: 'Inter, system-ui, sans-serif' }}>
       
@@ -80,10 +100,56 @@ export default function ManageUsersPage({ onDeleteClick, refreshTrigger }) {
         </div>
         <div>
           <h2 style={{ margin: 0, color: '#0f172a', fontSize: '22px', fontWeight: '700', letterSpacing: '-0.025em' }}>
-            Manage User Accounts ({usersList.length})
+            Manage User Accounts ({filteredUsers.length} of {usersList.length})
           </h2>
-          <p style={{ margin: '3px 0 0 0', color: '#64748b', fontSize: '14px' }}>View, modify permissions, or remove user access credentials</p>
+          <p style={{ margin: '3px 0 0 0', color: '#64748b', fontSize: '14px' }}>View, modify permissions, departments, clusters, or remove user access credentials</p>
         </div>
+      </div>
+
+      {/* Filter Controls Bar */}
+      <div style={{ background: '#ffffff', padding: '20px 25px', borderRadius: '16px', border: '1px solid #e2e8f0', marginBottom: '25px', display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.02)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#475569', fontWeight: '600', fontSize: '13px' }}>
+          <Filter size={16} color="#2563eb" />
+          <span>Filters:</span>
+        </div>
+
+        {/* Department Filter */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1', minWidth: '200px' }}>
+          <label style={{ fontSize: '13px', fontWeight: '600', color: '#64748b', whiteSpace: 'nowrap' }}>Department:</label>
+          <select 
+            value={selectedDepartment} 
+            onChange={(e) => setSelectedDepartment(e.target.value)}
+            style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#1e293b', fontSize: '13px', outline: 'none', cursor: 'pointer' }}
+          >
+            {departments.map((dept) => (
+              <option key={dept} value={dept}>{dept === 'ALL' ? 'All Departments' : dept}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Cluster Filter */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1', minWidth: '200px' }}>
+          <label style={{ fontSize: '13px', fontWeight: '600', color: '#64748b', whiteSpace: 'nowrap' }}>Cluster:</label>
+          <select 
+            value={selectedCluster} 
+            onChange={(e) => setSelectedCluster(e.target.value)}
+            style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#1e293b', fontSize: '13px', outline: 'none', cursor: 'pointer' }}
+          >
+            {clusters.map((cluster) => (
+              <option key={cluster} value={cluster}>{cluster === 'ALL' ? 'All Clusters' : cluster}</option>
+            ))}
+          </select>
+        </div>
+
+        {(selectedDepartment !== 'ALL' || selectedCluster !== 'ALL') && (
+          <button 
+            type="button"
+            onClick={() => { setSelectedDepartment('ALL'); setSelectedCluster('ALL'); }}
+            style={{ padding: '9px 14px', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#475569' }}
+          >
+            Reset Filters
+          </button>
+        )}
       </div>
 
       {/* Edit User Modal / Panel */}
@@ -121,7 +187,7 @@ export default function ManageUsersPage({ onDeleteClick, refreshTrigger }) {
                 Role
               </label>
               <select 
-                value={editingUser.role} 
+                value={editingUser.role || 'employee'} 
                 onChange={(e) => setEditingUser({...editingUser, role: e.target.value})} 
                 style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', cursor: 'pointer', transition: 'border-color 0.2s' }}
                 onFocus={(e) => e.target.style.borderColor = '#2563eb'}
@@ -130,6 +196,38 @@ export default function ManageUsersPage({ onDeleteClick, refreshTrigger }) {
                 <option value="employee">Employee</option>
                 <option value="admin">Admin</option>
               </select>
+            </div>
+
+            {/* Department Edit */}
+            <div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+                <Building2 size={15} color="#64748b" />
+                Department
+              </label>
+              <input 
+                type="text" 
+                value={editingUser.department || ''} 
+                onChange={(e) => setEditingUser({...editingUser, department: e.target.value})} 
+                style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
+                onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+                onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
+              />
+            </div>
+
+            {/* Cluster Edit */}
+            <div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '13px', fontWeight: '600', color: '#475569' }}>
+                <Network size={15} color="#64748b" />
+                Cluster
+              </label>
+              <input 
+                type="text" 
+                value={editingUser.cluster || ''} 
+                onChange={(e) => setEditingUser({...editingUser, cluster: e.target.value})} 
+                style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', boxSizing: 'border-box', color: '#1e293b', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }} 
+                onFocus={(e) => e.target.style.borderColor = '#2563eb'}
+                onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
+              />
             </div>
 
             <div style={{ gridColumn: 'span 2' }}>
@@ -181,6 +279,8 @@ export default function ManageUsersPage({ onDeleteClick, refreshTrigger }) {
                 <th style={{ padding: '14px 18px', fontWeight: '600' }}><div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><BadgeCheck size={14} /> EID</div></th>
                 <th style={{ padding: '14px 18px', fontWeight: '600' }}><div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><User size={14} /> Name</div></th>
                 <th style={{ padding: '14px 18px', fontWeight: '600' }}><div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Shield size={14} /> Role</div></th>
+                <th style={{ padding: '14px 18px', fontWeight: '600' }}><div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Building2 size={14} /> Department</div></th>
+                <th style={{ padding: '14px 18px', fontWeight: '600' }}><div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Network size={14} /> Cluster</div></th>
                 <th style={{ padding: '14px 18px', fontWeight: '600' }}><div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Calendar size={14} /> Created At</div></th>
                 <th style={{ padding: '14px 18px', fontWeight: '600', textAlign: 'center' }}>Actions</th>
               </tr>
@@ -188,19 +288,19 @@ export default function ManageUsersPage({ onDeleteClick, refreshTrigger }) {
             <tbody>
               {loadingUsers ? (
                 <tr>
-                  <td colSpan="6" style={{ padding: '50px', textAlign: 'center', color: '#64748b' }}>
+                  <td colSpan="8" style={{ padding: '50px', textAlign: 'center', color: '#64748b' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                       <Loader2 size={24} className="animate-spin" color="#2563eb" />
                       <span>Loading user accounts...</span>
                     </div>
                   </td>
                 </tr>
-              ) : usersList.length === 0 ? (
+              ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="6" style={{ padding: '50px', textAlign: 'center', color: '#94a3b8' }}>No user accounts found.</td>
+                  <td colSpan="8" style={{ padding: '50px', textAlign: 'center', color: '#94a3b8' }}>No user accounts found matching your filters.</td>
                 </tr>
               ) : (
-                usersList.map((usr, index) => {
+                filteredUsers.map((usr, index) => {
                   const isAdmin = usr.role === 'admin';
                   return (
                     <tr key={usr.id || usr.eid} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s' }} onMouseOver={(e) => e.currentTarget.style.background = '#f8fafc'} onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}>
@@ -209,9 +309,11 @@ export default function ManageUsersPage({ onDeleteClick, refreshTrigger }) {
                       <td style={{ padding: '14px 18px', color: '#1e293b', fontWeight: '500' }}>{usr.employee_name || '—'}</td>
                       <td style={{ padding: '14px 18px' }}>
                         <span style={{ padding: '4px 10px', borderRadius: '6px', fontSize: '11px', fontWeight: '700', background: isAdmin ? '#fee2e2' : '#dcfce7', color: isAdmin ? '#b91c1c' : '#15803d', textTransform: 'uppercase', display: 'inline-block' }}>
-                          {usr.role}
+                          {usr.role || 'employee'}
                         </span>
                       </td>
+                      <td style={{ padding: '14px 18px', color: '#475569', fontWeight: '500' }}>{usr.department || '—'}</td>
+                      <td style={{ padding: '14px 18px', color: '#475569', fontWeight: '500' }}>{usr.cluster || '—'}</td>
                       <td style={{ padding: '14px 18px', color: '#64748b', fontSize: '13px' }}>
                         {usr.created_at ? new Date(usr.created_at).toLocaleString() : '—'}
                       </td>
